@@ -1,0 +1,18 @@
+[Desktop Entry]
+Name=Side by Side
+Comment=View and compare photos side by side
+GenericName=Photo Comparison Viewer
+Exec="/home/bradley/Desktop/side by side/src/side_by_side.py" %F
+Icon=/home/bradley/Desktop/side by side/icons/logo.png
+Terminal=false
+Type=Application
+Categories=Graphics;Viewer;Photography;
+MimeType=image/jpeg;image/png;image/gif;image/bmp;image/webp;image/tiff;image/svg+xml;
+Keywords=photo;image;compare;side;viewer;
+StartupNotify=true
+StartupWMClass=com.sidebyside.viewer
+Actions=open-compare;
+
+[Desktop Action open-compare]
+Name=Open in Side by Side
+Exec="/home/bradley/Desktop/side by side/src/side_by_side.py" %F
