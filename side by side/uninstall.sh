@@ -2,6 +2,72 @@
 # Uninstall script for Side by Side photo viewer
 # This script removes all files and settings created by the installer
 
+set -e
+
+GUI_TITLE="Side by Side Uninstaller"
+USE_ZENITY=0
+
+if [ -z "$SIDE_BY_SIDE_NO_GUI" ] && command -v zenity >/dev/null 2>&1; then
+    if [ "$SIDE_BY_SIDE_GUI" = "1" ] || [ ! -t 1 ]; then
+        USE_ZENITY=1
+    fi
+fi
+
+ask_yes_no() {
+    local message="$1"
+    local default_answer="$2"
+
+    if [ "$USE_ZENITY" -eq 1 ]; then
+        set +e
+        zenity --question --title "$GUI_TITLE" --text "$message" --ok-label="Yes" --cancel-label="No"
+        local status=$?
+        set -e
+        if [ $status -eq 0 ]; then
+            return 0
+        else
+            return 1
+        fi
+    fi
+
+    local prompt="[Y/n]"
+    if [ "$default_answer" = "no" ]; then
+        prompt="[y/N]"
+    fi
+
+    local response
+    read -p "$message $prompt " response
+    if [ -z "$response" ]; then
+        if [ "$default_answer" = "no" ]; then
+            return 1
+        fi
+        return 0
+    fi
+
+    case "${response,,}" in
+        y|yes)
+            return 0
+            ;;
+        n|no)
+            return 1
+            ;;
+        *)
+            if [ "$default_answer" = "no" ]; then
+                return 1
+            fi
+            return 0
+            ;;
+    esac
+}
+
+show_gui_info() {
+    if [ "$USE_ZENITY" -eq 1 ]; then
+        local text="$1"
+        set +e
+        zenity --info --title "$GUI_TITLE" --width=420 --text "$text"
+        set -e
+    fi
+}
+
 CONFIG_FILE="$HOME/.config/side-by-side/install.conf"
 
 echo "╔══════════════════════════════════════════════════════════╗"
@@ -22,9 +88,7 @@ else
 fi
 
 echo ""
-read -p "Are you sure you want to uninstall Side by Side? [y/N]: " CONFIRM
-
-if [ "$CONFIRM" != "y" ] && [ "$CONFIRM" != "Y" ]; then
+if ! ask_yes_no "Are you sure you want to uninstall Side by Side?" "no"; then
     echo "Uninstall cancelled."
     exit 0
 fi
@@ -59,8 +123,7 @@ rm -f ~/.local/share/pixmaps/side-by-side.png
 # Remove installed application files
 if [ -n "$INSTALL_DIR" ] && [ -d "$INSTALL_DIR" ]; then
     echo "  Removing installed files from $INSTALL_DIR..."
-    read -p "  Delete application files? [Y/n]: " DELETE_FILES
-    if [ "$DELETE_FILES" != "n" ] && [ "$DELETE_FILES" != "N" ]; then
+    if ask_yes_no "Delete application files at $INSTALL_DIR?" "yes"; then
         rm -rf "$INSTALL_DIR"
         echo "  Application files removed."
     else
@@ -85,9 +148,10 @@ echo ""
 echo "Side by Side has been removed from your system."
 echo ""
 
-read -p "Restart Nautilus now? [Y/n]: " RESTART_NAUTILUS
-if [ "$RESTART_NAUTILUS" != "n" ] && [ "$RESTART_NAUTILUS" != "N" ]; then
+if ask_yes_no "Restart Nautilus now?" "yes"; then
     nautilus -q 2>/dev/null || true
     echo "Nautilus restarted."
 fi
 echo ""
+
+show_gui_info "Uninstallation complete!\n\nAll integrations have been removed."
